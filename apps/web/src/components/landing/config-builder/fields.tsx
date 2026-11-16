@@ -23,13 +23,13 @@ export function Fieldset({
 	children: React.ReactNode;
 }) {
 	return (
-		<section className="hb-card flex flex-col gap-4 p-5">
+		<section className="hb-card flex flex-col gap-5 p-5 sm:p-6">
 			{/* h2: the page h1 is "Configure your overlay"; skipping to h3
 			    breaks the outline for screen readers. Sized like a heading
 			    rather than like a mono micro-label: at 0.7rem uppercase it
 			    rendered smaller than the h3s further down the page. */}
 			<div className="flex flex-col gap-1.5">
-				<h2 className="font-semibold text-[color:var(--site-txt-1)] text-base">
+				<h2 className="font-semibold text-[color:var(--site-txt-1)] text-lg">
 					{title}
 				</h2>
 				{hint && (
@@ -69,7 +69,7 @@ export function Field({
 				{children}
 				{hint && (
 					<p
-						className="text-[color:var(--site-txt-2)] text-xs leading-relaxed"
+						className="text-[color:var(--site-txt-2)] text-sm leading-relaxed"
 						id={groupHintId}
 					>
 						{hint}
@@ -82,11 +82,13 @@ export function Field({
 	const hintId = hint ? `${htmlFor}-hint` : undefined;
 	return (
 		<div className="grid gap-2">
-			<Label htmlFor={htmlFor}>{label}</Label>
+			<Label className="font-medium text-sm leading-snug" htmlFor={htmlFor}>
+				{label}
+			</Label>
 			{hintId ? describe(children, hintId) : children}
 			{hint && (
 				<p
-					className="text-[color:var(--site-txt-2)] text-xs leading-relaxed"
+					className="text-[color:var(--site-txt-2)] text-sm leading-relaxed"
 					id={hintId}
 				>
 					{hint}
@@ -184,7 +186,7 @@ export function Toggle({
 				{/* label fills the row so the tap/click target is 44px tall,
 				    not just the 20px box */}
 				<Label
-					className="flex min-h-11 flex-1 items-center font-normal text-sm"
+					className="flex min-h-11 flex-1 items-center font-normal text-sm leading-snug"
 					htmlFor={id}
 				>
 					{label}
@@ -192,7 +194,7 @@ export function Toggle({
 			</div>
 			{hint && (
 				<p
-					className="pl-[1.875rem] text-[color:var(--site-txt-2)] text-xs leading-relaxed"
+					className="pl-[1.875rem] text-[color:var(--site-txt-2)] text-sm leading-relaxed"
 					id={`${id}-hint`}
 				>
 					{hint}

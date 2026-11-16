@@ -289,7 +289,7 @@ export function OverlayPreview({
 						/>
 					) : (
 						<div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white">
-							Enter a valid Twitch channel above to preview live chat.
+							Enter a valid Twitch channel to preview live chat.
 						</div>
 					)
 				) : (

@@ -105,7 +105,7 @@ html:not(.hb-overlay) :focus-visible {
 	font-family: "Inter Variable", system-ui, sans-serif;
 	font-weight: 700;
 	letter-spacing: -0.03em;
-	line-height: 1.05;
+	line-height: 1.1;
 }
 
 /* ---- surfaces ----
@@ -183,7 +183,7 @@ html:not(.hb-overlay) :focus-visible {
 .hb-btn-sm {
 	min-height: 2.25rem;
 	padding: 0 0.85rem;
-	font-size: 0.8125rem;
+	font-size: 0.875rem;
 	border-radius: calc(var(--site-radius) - 0.2rem);
 }
 

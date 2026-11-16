@@ -132,6 +132,7 @@ test("builder imports a legacy Pages link and emits the custom-domain URL", asyn
 	page,
 }) => {
 	await page.goto("./config/");
+	await page.getByText("Import an existing link", { exact: true }).click();
 	await page
 		.getByRole("textbox", { name: "Existing overlay URL" })
 		.fill(
@@ -144,6 +145,195 @@ test("builder imports a legacy Pages link and emits the custom-domain URL", asyn
 	).toContainText(
 		"https://howlbox.mrdemonwolf.dev/overlay?channel=wolf_friend&theme=neon&bg=panel",
 	);
+});
+
+test("mobile builder reaches preview and settings by keyboard", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("./config/");
+
+	const channel = page.getByLabel(/Twitch channel/);
+	await expect(channel).toBeInViewport();
+	const importSummary = page.getByText("Import an existing link", {
+		exact: true,
+	});
+	await expect(importSummary.locator("..")).not.toHaveAttribute("open", "");
+	await expect(
+		page.getByRole("textbox", { name: "Existing overlay URL" }),
+	).toBeHidden();
+	const channelBounds = await channel.boundingBox();
+	const importBounds = await importSummary.boundingBox();
+	expect(channelBounds?.y).toBeLessThan(importBounds?.y ?? 0);
+
+	await channel.fill("wolf_friend");
+	const jump = page.getByRole("link", { name: "Preview and copy URL" });
+	await jump.focus();
+	await page.keyboard.press("Enter");
+	await expect(page.locator("#config-output")).toBeFocused();
+	await expect(page.locator("#config-output")).toBeInViewport();
+	await page.keyboard.press("Tab");
+	const back = page.getByRole("link", { name: "Back to settings" });
+	await expect(back).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(page.locator("#config-settings")).toBeFocused();
+	await page.keyboard.press("Tab");
+	await expect(channel).toBeFocused();
+
+	for (const width of [320, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth),
+		).toBeLessThanOrEqual(width);
+	}
+	await page.setViewportSize({ width: 1440, height: 1000 });
+	await expect(jump).toBeHidden();
+	await expect(back).toBeHidden();
+});
+
+for (const channel of ["", "wolf_friend"]) {
+	test(`builder selects exact copy fallback ${channel ? "with" : "without"} a channel`, async ({
+		page,
+	}) => {
+		await page.addInitScript(() => {
+			Object.defineProperty(navigator, "clipboard", {
+				value: {
+					writeText: async () => {
+						throw new DOMException("Denied", "NotAllowedError");
+					},
+				},
+				configurable: true,
+			});
+		});
+		await page.goto("./config/");
+		if (channel) await page.getByLabel(/Twitch channel/).fill(channel);
+		const liveUrl = (
+			await page
+				.getByRole("region", { name: "Generated overlay URL" })
+				.innerText()
+		).trim();
+		const fallback = page.getByRole("textbox", { name: "Copy URL manually" });
+		const actions = channel ? ["Copy URL", "Copy test URL"] : ["Copy test URL"];
+		if (!channel)
+			await expect(
+				page.getByRole("button", { name: "Copy URL", exact: true }),
+			).toBeDisabled();
+		for (const action of actions) {
+			await page.getByRole("button", { name: action, exact: true }).click();
+			const expected =
+				action === "Copy test URL" ? `${liveUrl}&demo=true` : liveUrl;
+			await expect(fallback).toHaveValue(expected);
+			await expect(fallback).toHaveAttribute("readonly", "");
+			await expect(fallback).toBeFocused();
+			await expect
+				.poll(() =>
+					fallback.evaluate((node: HTMLInputElement) =>
+						node.value.slice(node.selectionStart ?? 0, node.selectionEnd ?? 0),
+					),
+				)
+				.toBe(expected);
+		}
+		await page.getByLabel(/Twitch channel/).fill("updated_wolf");
+		await expect(fallback).toBeHidden();
+	});
+}
+
+for (const method of ["typed", "pasted"]) {
+	test(`builder undoes a ${method} import and rejects invalid input`, async ({
+		page,
+	}) => {
+		await page.routeWebSocket("wss://**/*", () => {});
+		await page.goto("./config/?theme=neon&variant=cyan");
+		const channel = page.getByLabel(/Twitch channel/);
+		await channel.fill("original_wolf");
+		const liveToggle = page.getByRole("checkbox", {
+			name: "Use live Twitch chat",
+		});
+		await liveToggle.check();
+		const output = page.getByRole("region", { name: "Generated overlay URL" });
+		const originalUrl = await output.innerText();
+		await page.getByText("Import an existing link", { exact: true }).click();
+		const input = page.getByRole("textbox", { name: "Existing overlay URL" });
+		const importedUrl =
+			"https://mrdemonwolf.github.io/howlbox/overlay?channel=other_wolf&theme=terminal&bg=panel&max=25&badges=false";
+		if (method === "typed") {
+			await input.fill(importedUrl);
+			await page.getByRole("button", { name: "Load", exact: true }).click();
+		} else {
+			await input.evaluate((node, url) => {
+				const clipboardData = new DataTransfer();
+				clipboardData.setData("text", url);
+				node.dispatchEvent(
+					new ClipboardEvent("paste", {
+						clipboardData,
+						bubbles: true,
+						cancelable: true,
+					}),
+				);
+			}, importedUrl);
+		}
+		await expect(channel).toHaveValue("other_wolf");
+		await expect(output).toContainText("max=25");
+		await expect(
+			page.getByRole("checkbox", { name: "Show badges", exact: true }),
+		).not.toBeChecked();
+		await expect(liveToggle).toBeChecked();
+		await liveToggle.uncheck();
+		await page.getByRole("button", { name: "Undo", exact: true }).click();
+		await expect(channel).toHaveValue("original_wolf");
+		await expect(output).toHaveText(originalUrl);
+		await expect(liveToggle).toBeChecked();
+		await expect(page.locator(".hb-root")).toHaveAttribute(
+			"data-variant",
+			"cyan",
+		);
+
+		await input.fill("https://example.com/not-an-overlay");
+		await page.getByRole("button", { name: "Load", exact: true }).click();
+		await expect(
+			page.getByText("That does not look like an overlay URL", { exact: true }),
+		).toBeVisible();
+		await expect(output).toHaveText(originalUrl);
+		await expect(liveToggle).toBeChecked();
+	});
+}
+
+test("builder restores imported settings and live mode after reset Undo", async ({
+	page,
+}) => {
+	await page.routeWebSocket("wss://**/*", () => {});
+	await page.goto("./config/");
+	await page.getByText("Import an existing link", { exact: true }).click();
+	await page
+		.getByRole("textbox", { name: "Existing overlay URL" })
+		.fill(
+			"https://howlbox.mrdemonwolf.dev/overlay?channel=wolf_friend&theme=neon&variant=cyan&bg=panel&max=25&badges=false",
+		);
+	await page.getByRole("button", { name: "Load", exact: true }).click();
+	const output = page.getByRole("region", { name: "Generated overlay URL" });
+	const importedUrl = await output.innerText();
+	const liveToggle = page.getByRole("checkbox", {
+		name: "Use live Twitch chat",
+	});
+	await liveToggle.check();
+	await page.getByRole("button", { name: "Reset", exact: true }).click();
+	await expect(page.getByLabel(/Twitch channel/)).toHaveValue("");
+	await expect(liveToggle).not.toBeChecked();
+	await page
+		.locator("[data-sonner-toast]")
+		.filter({ hasText: "Reset to defaults" })
+		.getByRole("button", { name: "Undo", exact: true })
+		.click();
+	await expect(output).toHaveText(importedUrl);
+	await expect(liveToggle).toBeChecked();
+	await expect(page.locator(".hb-root")).toHaveAttribute("data-theme", "neon");
+	await expect(page.locator(".hb-root")).toHaveAttribute(
+		"data-variant",
+		"cyan",
+	);
+	await expect(
+		page.getByRole("checkbox", { name: "Show badges", exact: true }),
+	).not.toBeChecked();
 });
 
 test("builder switches its preview between demo and live chat", async ({
@@ -189,7 +379,7 @@ test("builder switches its preview between demo and live chat", async ({
 
 	await liveToggle.check();
 	await expect(preview).toContainText(
-		"Enter a valid Twitch channel above to preview live chat.",
+		"Enter a valid Twitch channel to preview live chat.",
 	);
 	await page.clock.install();
 	const channelInput = page.getByLabel(/Twitch channel/);

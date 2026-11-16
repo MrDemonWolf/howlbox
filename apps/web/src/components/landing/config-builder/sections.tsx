@@ -1,5 +1,5 @@
-// The configurator's right column: the grouped control sections (Import,
-// Channel, Look, Messages, Events, Moderation, Advanced). Pure view over
+// The configurator's settings column: the grouped control sections (Channel,
+// Import, Look, Messages, Events, Moderation, Advanced). Pure view over
 // the Config plus the setters the parent owns.
 
 import { Input } from "@howlbox/ui/components/input";
@@ -62,49 +62,23 @@ export function ConfigSections({
 	onImportPaste: (event: React.ClipboardEvent<HTMLInputElement>) => void;
 }) {
 	return (
-		<div className="order-1 flex flex-col gap-4 lg:order-2">
-			{/* import: the fastest path for anyone who already has an overlay */}
-			<Fieldset
-				hint="Already have an overlay in OBS? Paste that URL here and every setting loads on its own."
-				hintId="import-hint"
-				title="Start from an existing link"
-			>
-				<div className="flex flex-col gap-2 sm:flex-row">
-					<Input
-						aria-describedby="import-hint"
-						aria-label="Existing overlay URL"
-						autoComplete="off"
-						className={cn(FIELD, "flex-1")}
-						onChange={(e) => setImportDraft(e.target.value)}
-						onKeyDown={(e) => {
-							if (e.key === "Enter") {
-								e.preventDefault();
-								onImport();
-							}
-						}}
-						onPaste={onImportPaste}
-						placeholder="https://.../overlay?channel=you&theme=neon"
-						value={importDraft}
-					/>
-					<button
-						className="hb-btn hb-btn-secondary"
-						disabled={!importDraft.trim()}
-						onClick={onImport}
-						type="button"
-					>
-						<ClipboardPaste aria-hidden="true" className="size-4" /> Load
-					</button>
-				</div>
-			</Fieldset>
-
+		<section
+			aria-label="Overlay settings"
+			className="flex scroll-mt-24 flex-col gap-6 focus:outline-2 focus:outline-[color:var(--site-brand)] focus:outline-offset-4"
+			id="config-settings"
+			tabIndex={-1}
+		>
 			<Fieldset title="Channel">
 				{/* Not wired through Field's hint (its describe helper would
 				    overwrite aria-describedby); the input points at both the
 				    hint and, when invalid, the error itself. */}
 				<div className="grid gap-2">
-					<Label htmlFor="cfg-channel">
+					<Label
+						className="font-medium text-sm leading-snug"
+						htmlFor="cfg-channel"
+					>
 						Twitch channel{" "}
-						<span className="font-normal text-[color:var(--site-txt-2)] text-xs">
+						<span className="font-normal text-[color:var(--site-txt-2)] text-sm">
 							(required)
 						</span>
 					</Label>
@@ -123,14 +97,14 @@ export function ConfigSections({
 						value={config.channel}
 					/>
 					<p
-						className="text-[color:var(--site-txt-2)] text-xs leading-relaxed"
+						className="text-[color:var(--site-txt-2)] text-sm leading-relaxed"
 						id="cfg-channel-hint"
 					>
 						Just the login name, no URL or @.
 					</p>
 					{channelInvalid && (
 						<p
-							className="text-[color:var(--site-danger,#e5484d)] text-xs"
+							className="text-[color:var(--site-danger,#e5484d)] text-sm"
 							id="cfg-channel-error"
 						>
 							Not a valid Twitch channel name. Use 1 to 25 letters, numbers or
@@ -139,6 +113,54 @@ export function ConfigSections({
 					)}
 				</div>
 			</Fieldset>
+
+			<details className="hb-card group">
+				<summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 font-semibold text-lg sm:px-6">
+					Import an existing link
+					<ChevronDown
+						aria-hidden="true"
+						className="size-4 shrink-0 transition-transform group-open:rotate-180"
+					/>
+				</summary>
+				<div className="flex flex-col gap-3 px-5 pb-5 sm:px-6 sm:pb-6">
+					<p className="hb-text-2 text-sm leading-relaxed" id="import-hint">
+						Paste your overlay URL to load its settings. Old GitHub Pages links
+						work too.
+					</p>
+					<div className="flex flex-col gap-2 sm:flex-row">
+						<Input
+							aria-describedby="import-hint"
+							aria-label="Existing overlay URL"
+							autoComplete="off"
+							className={cn(FIELD, "flex-1")}
+							onChange={(e) => setImportDraft(e.target.value)}
+							onKeyDown={(e) => {
+								if (e.key === "Enter") {
+									e.preventDefault();
+									onImport();
+								}
+							}}
+							onPaste={onImportPaste}
+							placeholder="https://.../overlay?channel=you&theme=neon"
+							value={importDraft}
+						/>
+						<button
+							className="hb-btn hb-btn-secondary"
+							disabled={!importDraft.trim()}
+							onClick={onImport}
+							type="button"
+						>
+							<ClipboardPaste aria-hidden="true" className="size-4" /> Load
+						</button>
+					</div>
+				</div>
+			</details>
+
+			<div className="lg:hidden">
+				<a className="hb-btn hb-btn-secondary w-full" href="#config-output">
+					Preview and copy URL
+				</a>
+			</div>
 
 			<Fieldset title="Look">
 				<Field hint="How the chat sits on your stream." label="Display mode">
@@ -164,7 +186,7 @@ export function ConfigSections({
 					<div className="flex flex-col gap-3">
 						{FAMILY_ORDER.map((family) => (
 							<div key={family}>
-								<p className="mb-1.5 font-medium text-[0.65rem] text-[color:var(--site-txt-2)] uppercase tracking-[0.12em]">
+								<p className="mb-1.5 font-medium text-[color:var(--site-txt-2)] text-xs uppercase tracking-[0.12em]">
 									{FAMILY_LABEL[family]}
 								</p>
 								<div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -608,12 +630,12 @@ export function ConfigSections({
 			    Two unrelated jobs live here (swapping badge art, and how
 			    often emotes refetch), so each gets its own labeled row. */}
 			<details className="hb-card group">
-				<summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5">
+				<summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 sm:px-6">
 					<span className="flex flex-col gap-0.5">
-						<h2 className="font-semibold text-[color:var(--site-txt-1)] text-base">
+						<h2 className="font-semibold text-[color:var(--site-txt-1)] text-lg">
 							Advanced
 						</h2>
-						<span className="text-[color:var(--site-txt-2)] text-xs">
+						<span className="text-[color:var(--site-txt-2)] text-sm">
 							Custom badge art and how often emotes refresh
 						</span>
 					</span>
@@ -622,9 +644,9 @@ export function ConfigSections({
 						className="size-4 shrink-0 text-[color:var(--site-txt-2)] transition-transform group-open:rotate-180"
 					/>
 				</summary>
-				<div className="flex flex-col gap-5 px-5 pt-1 pb-5">
+				<div className="flex flex-col gap-5 px-5 pt-1 pb-5 sm:px-6 sm:pb-6">
 					<div className="flex flex-col gap-4">
-						<p className="text-[color:var(--site-txt-2)] text-xs leading-relaxed">
+						<p className="text-[color:var(--site-txt-2)] text-sm leading-relaxed">
 							Every global and channel badge already loads on its own. Use these
 							only to swap in your own art, keyed by badge{" "}
 							<code className="text-[color:var(--site-txt-1)]">set</code> (and
@@ -690,6 +712,6 @@ export function ConfigSections({
 					</div>
 				</div>
 			</details>
-		</div>
+		</section>
 	);
 }

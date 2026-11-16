@@ -119,7 +119,7 @@ export const AVATAR_OPTIONS: { value: AvatarMode; label: string }[] = [
 // The ui package ships dense 32px square fields; the site scale is a
 // 44px rounded control. One constant so every field matches the buttons
 // (tailwind-merge lets these win over the primitive's own classes).
-export const FIELD = "h-11 rounded-[0.7rem] px-3 text-sm";
+export const FIELD = "h-11 rounded-[0.7rem] px-3 text-base md:text-base";
 
 // Named text-size stops. These ARE the control: the form offers no free
 // slider, so between them they have to cover the schema's 50-300 range

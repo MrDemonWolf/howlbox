@@ -1,21 +1,20 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import Image from "next/image";
 
-import { SITE_URL } from "@/lib/site";
+import { SITE_BASE, SITE_URL } from "@/lib/site";
 
 export function baseOptions(): BaseLayoutProps {
 	return {
 		nav: {
 			title: (
 				<span className="inline-flex items-center gap-2.5">
-					<Image
-						src={`${SITE_URL}/favicon.svg`}
-						alt=""
+					<span
 						aria-hidden="true"
-						width={28}
-						height={28}
-						unoptimized
-						className="size-7"
+						className="size-8 shrink-0 bg-current text-fd-primary"
+						style={{
+							maskImage: `url(${SITE_BASE}/howlbox-mark.svg)`,
+							maskSize: "contain",
+							maskRepeat: "no-repeat",
+						}}
 					/>
 					<span className="font-semibold tracking-tight">HowlBox</span>
 				</span>
@@ -25,6 +24,10 @@ export function baseOptions(): BaseLayoutProps {
 		},
 		githubUrl: "https://github.com/MrDemonWolf/howlbox",
 		links: [
+			{
+				text: "Design system",
+				url: `${SITE_URL}/design-system/`,
+			},
 			{
 				text: "Configurator",
 				url: `${SITE_URL}/config/`,

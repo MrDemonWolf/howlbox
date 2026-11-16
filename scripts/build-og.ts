@@ -10,7 +10,7 @@
  * ogImage entries in lib/seo/routes.ts plus the two fallback tags in
  * index.html. X caches social images with no purge mechanism, so a card
  * reused at the same URL keeps serving the old art to anyone who has
- * seen it. The -v2 suffix is the 31-theme card; -v3 is the next one.
+ * seen it. The -v3 suffix introduces the wolf-in-a-box mark.
  *
  *   bun run og
  *
@@ -27,6 +27,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
 import satori from "satori";
+
+import { HowlBoxMark } from "../apps/web/src/components/landing/howlbox-mark";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PUBLIC = join(ROOT, "apps/web/public");
@@ -45,17 +47,6 @@ const C = {
 	muted: "#a3adbd",
 };
 
-// The paw from apps/web/public/favicon.svg, same geometry as the header
-// mark in components/landing/paw-mark.tsx.
-const PAW_PATH =
-	"M32 33c-6.6 0-12 4.3-12 9.6 0 3.6 2.8 5.4 6.2 5.4 2.2 0 3.9-1 5.8-1s3.6 1 5.8 1c3.4 0 6.2-1.8 6.2-5.4C44 37.3 38.6 33 32 33Z";
-const PAW_PADS: [number, number, number, number][] = [
-	[20.5, 28, 4, 5.2],
-	[43.5, 28, 4, 5.2],
-	[27, 21.5, 3.6, 4.8],
-	[37, 21.5, 3.6, 4.8],
-];
-
 interface Card {
 	file: string;
 	headline: string;
@@ -67,14 +58,14 @@ interface Card {
 
 const CARDS: Card[] = [
 	{
-		file: "og-v2.png",
+		file: "og-v3.png",
 		headline: "The whole overlay is",
 		accent: "one URL",
 		chip: "/overlay?channel=you&theme=wolf&bg=bubble",
 		facts: ["31 themes", "7TV, BTTV, FFZ", "No account", "Self-hosted"],
 	},
 	{
-		file: "og-docs-v2.png",
+		file: "og-docs-v3.png",
 		headline: "Every parameter,",
 		accent: "every hook",
 		chip: "/docs#param-badgeart",
@@ -86,7 +77,7 @@ const CARDS: Card[] = [
 		],
 	},
 	{
-		file: "og-config-v2.png",
+		file: "og-config-v3.png",
 		headline: "Build your",
 		accent: "overlay URL",
 		chip: "/config",
@@ -97,22 +88,15 @@ const CARDS: Card[] = [
 // Satori takes a JSX-shaped element tree, not markup, and every flex
 // container needs an explicit display: "flex" (it has no default block
 // layout to fall back on).
-function paw() {
+function logo() {
+	const mark = HowlBoxMark({});
 	return {
-		type: "svg",
+		...mark,
 		props: {
-			viewBox: "0 0 64 64",
+			...mark.props,
 			width: 52,
 			height: 52,
-			fill: C.brandText,
-			style: { display: "flex" },
-			children: [
-				{ type: "path", props: { d: PAW_PATH } },
-				...PAW_PADS.map(([cx, cy, rx, ry]) => ({
-					type: "ellipse",
-					props: { cx, cy, rx, ry },
-				})),
-			],
+			style: { display: "flex", color: C.brandText },
 		},
 	};
 }
@@ -140,7 +124,7 @@ function card(c: Card) {
 					props: {
 						style: { display: "flex", alignItems: "center", gap: 16 },
 						children: [
-							paw(),
+							logo(),
 							{
 								type: "span",
 								props: {

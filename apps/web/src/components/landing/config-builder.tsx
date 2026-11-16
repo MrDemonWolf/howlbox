@@ -138,9 +138,19 @@ export function ConfigBuilder({
 			toast.error("That does not look like an overlay URL");
 			return;
 		}
+		const previous = config;
+		const previousLiveChat = liveChat;
 		setConfig(parsedToConfig(parsed));
 		setImportDraft("");
-		toast.success("Loaded. The output now uses the current HowlBox URL.");
+		toast.success("Loaded. The output now uses the current HowlBox URL.", {
+			action: {
+				label: "Undo",
+				onClick: () => {
+					setConfig(previous);
+					setLiveChat(previousLiveChat);
+				},
+			},
+		});
 	};
 
 	// Pasting a real overlay URL is unambiguous, so skip the Load click.
@@ -157,6 +167,16 @@ export function ConfigBuilder({
 
 	return (
 		<div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+			<ConfigSections
+				channelInvalid={channelInvalid}
+				config={config}
+				importDraft={importDraft}
+				onImport={() => importUrl()}
+				onImportPaste={importOnPaste}
+				set={set}
+				setImportDraft={setImportDraft}
+				toggleEvent={toggleEvent}
+			/>
 			<ConfigOutput
 				channelInvalid={channelInvalid}
 				channelReady={channelReady}
@@ -168,16 +188,6 @@ export function ConfigBuilder({
 				settled={settled}
 				testUrl={testUrl}
 				url={url}
-			/>
-			<ConfigSections
-				channelInvalid={channelInvalid}
-				config={config}
-				importDraft={importDraft}
-				onImport={() => importUrl()}
-				onImportPaste={importOnPaste}
-				set={set}
-				setImportDraft={setImportDraft}
-				toggleEvent={toggleEvent}
 			/>
 		</div>
 	);

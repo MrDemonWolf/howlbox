@@ -1,7 +1,9 @@
-// The configurator's left column: the sticky live preview, the URL
+// The configurator's output column: the sticky live preview, the URL
 // readout, and the Copy / Open preview / Reset actions. Copy and the
 // manual-copy fallback live here because they own the URL readout node.
 
+import { Input } from "@howlbox/ui/components/input";
+import { Label } from "@howlbox/ui/components/label";
 import { cn } from "@howlbox/ui/lib/utils";
 import {
 	AlertCircle,
@@ -10,18 +12,17 @@ import {
 	MessagesSquare,
 	RotateCcw,
 } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
 	OverlayPreview,
 	PREVIEW_DIMENSIONS,
 } from "@/components/landing/overlay-preview";
-import { MONO } from "@/components/landing/site-chrome";
 import type { OverlayConfig } from "@/lib/overlay/url";
 
 import { Toggle } from "./fields";
-import type { Config } from "./form-model";
+import { type Config, FIELD } from "./form-model";
 
 export function ConfigOutput({
 	config,
@@ -46,60 +47,47 @@ export function ConfigOutput({
 	settled: string;
 	onReset: () => void;
 }) {
-	// Select the generated URL text so a failed clipboard write still lets
-	// the user copy it manually.
-	const urlRef = useRef<HTMLElement>(null);
-	const selectUrlReadout = () => {
-		const node = urlRef.current;
-		if (!node) {
+	const manualUrlRef = useRef<HTMLInputElement>(null);
+	const [manualCopy, setManualCopy] = useState<{ url: string } | null>(null);
+
+	useEffect(() => {
+		if (!manualCopy) return;
+		if (manualCopy.url !== url && manualCopy.url !== testUrl) {
+			setManualCopy(null);
 			return;
 		}
-		const selection = window.getSelection();
-		const range = document.createRange();
-		range.selectNodeContents(node);
-		selection?.removeAllRanges();
-		selection?.addRange(range);
-	};
+		manualUrlRef.current?.focus();
+		manualUrlRef.current?.select();
+	}, [manualCopy, url, testUrl]);
 
-	// copy is disabled until the channel is valid, so the button can't fire
-	// empty; the guard stays as a keyboard/programmatic backstop. The
-	// clipboard write can reject (denied permission, insecure context, OBS'
-	// embedded browser), so fall back to selecting the URL readout and tell
-	// the user to copy it by hand instead of dropping the click silently.
-	const copy = async () => {
-		if (!channelReady) {
-			return;
-		}
+	const copy = async (value: string, success: string) => {
 		try {
-			await navigator.clipboard.writeText(url);
-			toast.success("Overlay URL copied, paste it into OBS");
+			await navigator.clipboard.writeText(value);
+			setManualCopy(null);
+			toast.success(success);
 		} catch {
-			selectUrlReadout();
+			// Keep the failed target intact, including demo mode, for manual copy.
+			setManualCopy({ url: value });
 			toast.error(
-				"Could not copy automatically, the URL is selected, press Ctrl+C",
-			);
-		}
-	};
-
-	// Same settings plus ?demo, so the source can be placed in OBS on the
-	// canned chat. No channel needed, so it is never disabled.
-	const copyTestUrl = async () => {
-		try {
-			await navigator.clipboard.writeText(testUrl);
-			toast.success("Test URL copied, paste it into OBS to place the source");
-		} catch {
-			toast.error(
-				"Could not copy automatically. Copy the URL above and add &demo=true to the end",
+				"Could not copy automatically. Copy the selected URL manually.",
 			);
 		}
 	};
 
 	return (
-		<div className="order-2 flex flex-col gap-4 lg:sticky lg:top-24 lg:order-1">
-			<div className="flex items-center justify-between">
-				<span
-					className={`text-[0.65rem] text-[color:var(--site-brand-text)] ${MONO}`}
-				>
+		<section
+			aria-label="Preview and overlay URL"
+			className="flex scroll-mt-24 flex-col gap-4 focus:outline-2 focus:outline-[color:var(--site-brand)] focus:outline-offset-4 lg:sticky lg:top-24"
+			id="config-output"
+			tabIndex={-1}
+		>
+			<div className="lg:hidden">
+				<a className="hb-btn hb-btn-secondary w-full" href="#config-settings">
+					Back to settings
+				</a>
+			</div>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<span className="font-medium text-[color:var(--site-brand-text)] text-sm">
 					Live preview · {PREVIEW_DIMENSIONS}
 				</span>
 				{/* This line already mirrors the state a sighted user reads off
@@ -107,7 +95,7 @@ export function ConfigOutput({
 				    announcing the whole URL. Debounced, or dragging the size
 				    slider fires an announcement per pixel. */}
 				<span
-					className={`text-[0.65rem] text-[color:var(--site-txt-2)] ${MONO}`}
+					className="text-[color:var(--site-txt-2)] text-xs leading-relaxed"
 					role="status"
 				>
 					{settled}
@@ -118,7 +106,7 @@ export function ConfigOutput({
 				hint={
 					liveChat && !channelReady
 						? "Enter a valid channel to connect. When editing, the preview stays on the last valid channel until the new name settles."
-						: "Off shows the demo chat, including MrDemonWolf. On connects to the channel above."
+						: "Off shows the demo chat, including MrDemonWolf. On connects to your Twitch channel."
 				}
 				id="cfg-live-chat-preview"
 				label="Use live Twitch chat"
@@ -159,10 +147,8 @@ export function ConfigOutput({
 					<span className="size-2.5 rounded-full bg-[#28c840] max-sm:hidden" />
 					{/* the dots are decoration; on a phone they give way so the
 					    label and Reset share one line */}
-					<span
-						className={`whitespace-nowrap text-[0.65rem] text-[color:var(--site-txt-2)] sm:ml-1 ${MONO}`}
-					>
-						obs browser source
+					<span className="whitespace-nowrap font-medium text-[color:var(--site-txt-2)] text-xs sm:ml-1">
+						OBS browser source
 					</span>
 					{/* Reset clears the config this card spells out, so it lives
 					    in the card's own chrome: quiet, and never next to Copy
@@ -186,7 +172,6 @@ export function ConfigOutput({
 				<section
 					aria-label="Generated overlay URL"
 					className="break-all p-4 font-mono text-[color:var(--site-brand-text)] text-sm leading-relaxed"
-					ref={urlRef}
 				>
 					{url}
 				</section>
@@ -202,7 +187,11 @@ export function ConfigOutput({
 				<button
 					className="hb-btn hb-btn-primary flex-1"
 					disabled={!channelReady}
-					onClick={copy}
+					onClick={() => {
+						if (channelReady) {
+							void copy(url, "Overlay URL copied, paste it into OBS");
+						}
+					}}
 					type="button"
 				>
 					<Copy aria-hidden="true" className="size-4 max-[379px]:hidden" />
@@ -233,7 +222,7 @@ export function ConfigOutput({
 			    focuses the field so the fix is one click from here. */}
 			{!channelReady && (
 				<div
-					className="hb-hairline flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[color:var(--site-danger,#e5484d)]/40 px-3 py-2 text-[color:var(--site-danger,#e5484d)] text-xs"
+					className="hb-hairline flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-[color:var(--site-danger,#e5484d)]/40 px-3 py-2 text-[color:var(--site-danger,#e5484d)] text-sm"
 					role="alert"
 				>
 					<AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
@@ -271,12 +260,36 @@ export function ConfigOutput({
 				</p>
 				<button
 					className="hb-btn hb-btn-secondary hb-btn-sm shrink-0"
-					onClick={copyTestUrl}
+					onClick={() =>
+						void copy(
+							testUrl,
+							"Test URL copied, paste it into OBS to place the source",
+						)
+					}
 					type="button"
 				>
 					<MessagesSquare className="size-4" /> Copy test URL
 				</button>
 			</div>
-		</div>
+			{manualCopy && (
+				<div className="hb-card grid gap-2 p-4">
+					<Label className="font-medium text-sm" htmlFor="cfg-manual-copy">
+						Copy URL manually
+					</Label>
+					<Input
+						aria-describedby="cfg-manual-copy-hint"
+						className={FIELD}
+						id="cfg-manual-copy"
+						readOnly
+						ref={manualUrlRef}
+						value={manualCopy.url}
+					/>
+					<p className="hb-text-2 text-sm" id="cfg-manual-copy-hint">
+						The URL is selected. Use your device's Copy command, then paste it
+						into OBS.
+					</p>
+				</div>
+			)}
+		</section>
 	);
 }

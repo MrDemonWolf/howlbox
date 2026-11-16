@@ -37,8 +37,8 @@ function ConfigPage() {
 
 	return (
 		<SiteShell>
-			<section className="hb-bg-base mx-auto max-w-6xl px-6 pt-12 pb-8">
-				<div className="mb-8">
+			<section className="hb-bg-base mx-auto max-w-6xl px-6 pt-6 pb-8 sm:pt-10 lg:pt-12">
+				<div className="mb-6">
 					<BackLink />
 				</div>
 				<Eyebrow>Builder</Eyebrow>
@@ -46,9 +46,7 @@ function ConfigPage() {
 					Build your overlay URL
 				</h1>
 				<p className="hb-text-2 mt-4 max-w-2xl text-pretty text-lg leading-relaxed">
-					The preview on the left uses the real overlay renderer. Paste any
-					existing link, including the old GitHub Pages URL, to load its
-					settings and get a current custom-domain link.
+					Enter your Twitch channel, choose a look, then copy your URL into OBS.
 				</p>
 			</section>
 

@@ -4,7 +4,7 @@ import { ArrowLeft, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
-import { PawMark } from "@/components/landing/paw-mark";
+import { HowlBoxMark } from "@/components/landing/howlbox-mark";
 
 export const GITHUB_URL = "https://github.com/mrdemonwolf/howlbox";
 
@@ -147,7 +147,7 @@ export function SiteHeader() {
 					className="hb-display hb-text-1 flex items-center gap-2 text-lg"
 					to="/"
 				>
-					<PawMark className="size-6 text-[color:var(--site-brand-text)]" />
+					<HowlBoxMark className="size-8 shrink-0 text-[color:var(--site-brand-text)]" />
 					HowlBox
 				</Link>
 				<nav className="flex flex-wrap items-center justify-end gap-4 max-sm:gap-2">
@@ -338,6 +338,12 @@ export function SiteFooter() {
 						>
 							Discord
 						</a>
+						<Link
+							className="transition-colors hover:text-[color:var(--site-txt-1)]"
+							to="/design-system"
+						>
+							Design system
+						</Link>
 						<Link
 							className="transition-colors hover:text-[color:var(--site-txt-1)]"
 							to="/privacy"
