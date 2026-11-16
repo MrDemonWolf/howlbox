@@ -165,8 +165,8 @@ existing parser parity, theme contract, and URL round-trip tests intact.
   the unchanged UI package type check used cache.
 - Checked configurator and design-system layouts at 320, 390, 768, and 1440px
   in light/dark mode: no horizontal page overflow and all inputs measured 16px.
-- Publication cleanup was attempted, but its configured service was unavailable.
-  A one-time publishing exception is awaiting the owner's answer.
+- Publication cleanup uses the local scripts in the canonical dotfiles rule.
+  The installed service-only shortcut is stale; WolfWave is unchanged.
 
 ## Copy-ready Sol handoff
 
