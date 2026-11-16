@@ -43,7 +43,7 @@ const THEME_CSS: Record<Theme, (() => Promise<unknown>) | null> = {
 // import is not cancelled on timeout, so a chunk that arrives late still
 // applies (brief wolf, then the chosen theme). No retry loop on purpose:
 // hidden OBS sources throttle timers, and the reconnect rules in
-// CLAUDE.md apply to stylesheets too.
+// AGENTS.md apply to stylesheets too.
 export function loadThemeCss(theme: Theme, timeoutMs = 2000): Promise<void> {
 	const importer = THEME_CSS[theme];
 	if (!importer) {

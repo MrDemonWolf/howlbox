@@ -10,7 +10,7 @@ Start with the configurator, then verify the remaining surfaces systematically.
 
 ## Evidence and coverage
 
-- Clean working tree at start. Read CLAUDE.md in full.
+- Clean working tree at start. Read AGENTS.md in full.
 - Reviewed builder state, fields, output, settings, landing source, theme explorer,
   overlay entry behavior, package scripts, browser-test inventory, deployment
   workflow, README introduction, roadmap, and historical UI review excerpts.
@@ -73,7 +73,7 @@ collection was created and no account settings were changed.
 
 ### 1. First-use flow and copy
 
-- [x] Read CLAUDE.md and git status again; preserve unrelated changes.
+- [x] Read AGENTS.md and git status again; preserve unrelated changes.
 - [x] Update routes/config.tsx introduction and output.tsx directional wording.
 - [x] In config-builder/sections.tsx put channel before collapsible import.
 - [x] Add a keyboard-accessible jump to preview/output on small screens.
@@ -125,8 +125,7 @@ intentional. Public hb-* classes and data attributes must remain stable.
 - [ ] Verify demo/live startup and OBS hide/show, network loss/recovery, delayed
   moderation, busy chat, and 50/200-row configurations in actual OBS.
 - [ ] Check parameter docs against config.ts, params.ts, parse-search.ts and url.ts.
-- [ ] Mark old audit/roadmap snapshots historical. Correct CLAUDE.md's claim that
-  check auto-fixes: package.json uses check:fix for mutation.
+- [ ] Mark old audit/roadmap snapshots historical. Keep agent command guidance aligned with package.json; check:fix applies fixes.
 - [ ] Review landing claims and external-provider/privacy copy.
 
 Add a focused regression test only for new behavior or a reproduced bug. Keep
@@ -170,7 +169,7 @@ existing parser parity, theme contract, and URL round-trip tests intact.
 
 ## Copy-ready Sol handoff
 
-Read CLAUDE.md and docs/plans/2026-11-16-audit-plan.md. Batches 1 and 2 are
+Read AGENTS.md and docs/plans/2026-11-16-audit-plan.md. Batches 1 and 2 are
 implemented locally and verified. The next planned work is batch 3, when requested.
 Preserve the URL schema, legacy imports, public hb-* hooks, anonymous client-only
 architecture, theme loading, and existing accessibility behavior. Fix only
