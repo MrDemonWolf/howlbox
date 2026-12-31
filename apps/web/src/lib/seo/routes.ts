@@ -34,7 +34,7 @@ export const SEO_ROUTES: SeoRoute[] = [
 		path: "",
 		title: "HowlBox: Twitch chat overlay for OBS, no account",
 		description:
-			"A self-hosted Twitch chat overlay for OBS browser sources. Thirty-one themes, 7TV, BTTV and FFZ emotes, and the whole configuration rides in the URL. No login, no API keys, no server.",
+			"Show Twitch chat in OBS without signing in. Choose from 31 themes, preview sample messages and paste one URL into a browser source.",
 		ogImage: "og-v3.png",
 		index: true,
 	},
@@ -42,7 +42,7 @@ export const SEO_ROUTES: SeoRoute[] = [
 		path: "config",
 		title: "Build your overlay URL - HowlBox",
 		description:
-			"Pick a theme and a display mode, watch the real overlay render over an OBS transparency checker, and copy the URL. Paste an existing overlay URL to load its settings back in.",
+			"Build an OBS browser source URL for your Twitch channel. Preview a theme with sample chat or paste an existing URL to edit its settings.",
 		ogImage: "og-config-v3.png",
 		index: true,
 	},
@@ -103,7 +103,7 @@ export const STRUCTURED_DATA = {
 	name: "HowlBox",
 	url: SITE_URL,
 	description:
-		"A free, self-hosted, client-only Twitch chat overlay for OBS browser sources. Thirty-one themes, 7TV, BTTV and FrankerFaceZ emotes, no login and no API keys.",
+		"Show Twitch chat in OBS without signing in. Choose from 31 themes, preview sample messages and paste one URL into a browser source.",
 	applicationCategory: "MultimediaApplication",
 	operatingSystem: "Any web browser, or an OBS browser source",
 	browserRequirements: "Chromium 127 or newer, which ships with OBS 31",

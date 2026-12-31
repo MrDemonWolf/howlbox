@@ -30,6 +30,40 @@ Use the shortened duration for a smoke check only. CPU profiling adds sampling o
 
 The runner checks the mock IRC handshake, message cap, retained row count, and that the final stacked message's unique sequence marker has rendered before sampling CPU metrics. A short drain interval lets React commit the last update. Ticker mode must schedule at least one chat row. The output records the source commit and whether the worktree was dirty. Its `TaskDuration`, script, style recalculation, and layout values come from Chromium's [DevTools Protocol Performance domain](https://chromedevtools.github.io/devtools-protocol/tot/Performance/). It uses Playwright's [WebSocket routing API](https://playwright.dev/docs/api/class-page#page-route-web-socket) to feed the actual Twurple IRC parser.
 
+## What blocks a merge
+
+The Playwright suite checks the row limits at 50 and 200 messages. The
+direct live overlay loaded 336,525 bytes of uncompressed JavaScript in the
+local build. The budget is 350 KiB (358,400 bytes). Investigate new imports
+before raising it. This measures the scripts requested by one source, not
+the combined size of every asset in the export.
+
+Run the CI workflow manually for the full benchmark. Its job summary lists
+each run. Timing and heap values depend on the host, so compare matched
+runs on the same machine. A missed row, a broken media decode or a stalled
+ticker fails the benchmark.
+
+## Local baseline on 2026-12-29
+
+Apple M1 Pro, macOS arm64, Chromium 156.0.8078.4, Bun 1.5.0, 480 x 800 at 1x.
+The build used the local changes on top of `1d2ede1`. Each value is the
+median of three full runs in fresh browser contexts.
+
+| Scenario | Sent | Retained rows | Frame interval p95 (ms) | Main thread (ms) | JS heap after GC (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| idle | 0 | 0 | 16.8 | 1143.4 | 2.57 |
+| steady-stack | 172 | 50 | 16.8 | 2285.8 | 3.80 |
+| high-cap | 216 | 200 | 16.8 | 2757.9 | 4.21 |
+| ticker | 73 | 3 | 16.7 | 1627.1 | 3.60 |
+| static-emotes | 174 | 50 | 16.7 | 2329.6 | 3.85 |
+| animated-emotes | 170 | 50 | 16.8 | 2749.9 | 3.84 |
+
+The two media cases serve a local 28px PNG or two-frame GIF for a mocked
+BTTV emote. The test checks the requested media variant and decodes the
+image. The animation frame interval measures browser callbacks. It cannot
+tell you whether OBS dropped frames. Message totals vary with host load.
+Compare the same scenario, duration and traffic before drawing conclusions.
+
 ## Baseline on 2026-10-10
 
 The production export was built from `main` at `74d4193` with `BASE_PATH=/` and `COMMIT_SHA=baseline`. Three fresh browser contexts ran each scenario. Host: Apple M1 Pro, macOS arm64, Bun 1.4.2, Playwright 1.64.0, headless Chromium 156.0.8078.4. The repository currently declares Bun 1.3.14.
@@ -62,7 +96,7 @@ Periodic emote and badge fetches now compare their returned maps with the maps a
 
 ## Measurement limits and tuning decisions
 
-The benchmark uses repeated text messages and dynamic name colors. Emote and badge providers return empty payloads, and other third-party requests are blocked. The MrDemonWolf owner badge element is present, but its remote SVG is not downloaded. These numbers do not include media download, image decode, animation-heavy emotes, GPU/compositor work, total browser memory, or an OBS CEF process. No OBS process was running for this measurement. The JS heap is Chromium's page heap after forced collection; DOM node counts are reported separately.
+The October benchmark used repeated text messages and dynamic name colors. In those runs, emote and badge providers returned empty payloads, and other third-party requests are blocked. The MrDemonWolf owner badge element is present, but its remote SVG is not downloaded. These numbers do not include media download, image decode, animation-heavy emotes, GPU/compositor work, total browser memory, or an OBS CEF process. No OBS process was running for this measurement. The JS heap is Chromium's page heap after forced collection; DOM node counts are reported separately.
 
 I tested two runtime changes against the same connected mock and production browser. Adding `content-visibility: auto` to stacked rows raised median task time from 510.87 to 637.35 ms in the steady case and from 689.65 to 978.62 ms at `max=200`. Caching React row elements in a string-keyed map measured 667.58 ms steady, 708.60 ms at `max=200`, and 100.57 ms in ticker mode. Neither improved the matched baseline, and neither showed a useful or consistent retained-heap reduction, so both were removed. The existing message cap, memoized row component, and bounded moderation buffer remain in place.
 

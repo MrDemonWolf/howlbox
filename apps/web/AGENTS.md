@@ -10,8 +10,8 @@ components, typography, spacing, and light/dark branding.
 
 ## URL params
 
-Schema lives in `lib/overlay/params.ts`. Full param reference is the
-Usage table in `README.md`; keep both in sync. Defaults:
+The schema lives in `src/lib/overlay/params.ts`. Keep the full reference in
+`apps/docs/content/docs/url-reference.mdx` and the root README summary in sync. Defaults:
 `bg=off`, `theme=wolf`, `scroll=off`, `scrollspeed=1`, `max=50`,
 `delay=0`, `fade=0`, `refresh=0`,
 `avatars=off`, `media=animated`, `emotescale=1`, `events` empty,

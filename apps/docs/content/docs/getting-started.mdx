@@ -35,6 +35,14 @@ HowlBox reconnects when the source becomes visible or the network changes. It do
 
 ## Test the source
 
-Anonymous chat has no history. A new browser source stays empty until someone sends a message after it connects. Open the Twitch channel in a browser and send a message to verify the source.
+To check placement while chat is quiet, paste this test URL into the browser source:
+
+```text
+https://howlbox.mrdemonwolf.dev/overlay?theme=wolf&bg=bubble&demo=true
+```
+
+Demo mode plays sample messages without connecting to Twitch. Replace the test URL with your channel URL before you stream.
+
+Live chat starts with the next message. Open the Twitch channel in a browser and send a message to verify the source.
 
 Read the [URL reference](/docs/url-reference/) for every available option, or use the [configurator](/config/) to generate a URL without editing query parameters by hand.

@@ -1,14 +1,15 @@
 {
 	"$schema": "https://turbo.build/schema.json",
 	"ui": "tui",
-	"globalPassThroughEnv": ["CHROME"],
+	"globalPassThroughEnv": ["CHROME", "E2E_PORT"],
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],
 			"inputs": ["$TURBO_DEFAULT$", ".env*"],
-			"env": ["BASE_PATH", "COMMIT_SHA"],
-			"outputs": ["dist/**", "out/**"]
+			"env": ["BASE_PATH", "COMMIT_SHA", "SITE_BASE", "SITE_ORIGIN"],
+			"outputs": ["dist/**", "out/**", "src/routeTree.gen.ts"]
 		},
+		"web#check-types": { "dependsOn": ["^check-types", "build"] },
 		"lint": {
 			"dependsOn": ["^lint"]
 		},
@@ -18,7 +19,14 @@
 		"dev": {
 			"cache": false,
 			"persistent": true,
-			"env": ["PORT", "DOCS_PORT", "WEB_PORT"]
+			"env": [
+				"PORT",
+				"DOCS_PORT",
+				"WEB_PORT",
+				"BASE_PATH",
+				"SITE_BASE",
+				"SITE_ORIGIN"
+			]
 		}
 	}
 }

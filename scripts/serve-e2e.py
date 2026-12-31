@@ -14,7 +14,7 @@ class BasePathHandler(SimpleHTTPRequestHandler):
 
 ThreadingHTTPServer.request_queue_size = 64
 server = ThreadingHTTPServer(
-	("127.0.0.1", 4173),
+	("127.0.0.1", int(os.environ.get("E2E_PORT", "4173"))),
 	partial(BasePathHandler, directory="apps/web/dist"),
 )
 server.serve_forever()
