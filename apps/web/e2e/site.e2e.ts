@@ -472,7 +472,7 @@ for (const width of [320, 390]) {
 			await page.setViewportSize({ width, height: 760 });
 			await page.emulateMedia({ colorScheme });
 			await page.goto("./docs/");
-			await page.getByRole("button", { name: "Open Search" }).click();
+			await page.getByRole("button", { name: "Open Search" }).first().click();
 			const dialog = page.getByRole("dialog");
 			await dialog.getByRole("textbox").fill("fade");
 			await dialog.getByText("fade", { exact: true }).first().click();
