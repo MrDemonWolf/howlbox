@@ -472,15 +472,12 @@ function LandingPage() {
 			{/* cta */}
 			<Band id="get-started" tone="surface">
 				<div className="hb-card flex flex-col items-center gap-6 px-6 py-20 text-center">
-					{/* the brand line lands here, at the end, rather than standing
-					    in for the headline the page actually needs up top */}
 					<h2 className="hb-display text-balance text-4xl lg:text-5xl">
-						Your chat. Your colors.{" "}
-						<span className="hb-text-brand">Your howl.</span>
+						Preview chat in <span className="hb-text-brand">OBS.</span>
 					</h2>
 					<p className="hb-text-2 max-w-xl text-pretty leading-relaxed">
-						Pick a theme in the builder, copy the URL it writes, paste it into a
-						browser source.
+						Use the test URL to position sample messages. Switch to the live URL
+						before you stream.
 					</p>
 					<div className="flex flex-wrap justify-center gap-3">
 						<Link className="hb-btn hb-btn-primary group" to="/config">

@@ -16,19 +16,9 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 	// last-resort boundary: any route that throws while rendering (or whose
 	// lazy chunk fails to load) lands here instead of a blank page
 	errorComponent: RootErrorFallback,
-	// static SEO + social tags live in index.html (crawlers do not run JS);
-	// this only keeps the in-browser tab title/description in sync
+	// The static route HTML owns descriptions and social tags.
 	head: () => ({
-		meta: [
-			{
-				title: "HowlBox - Self-hosted Twitch chat overlay for OBS",
-			},
-			{
-				name: "description",
-				content:
-					"A themed Twitch chat overlay you host yourself. Thirty-one themes, every emote, no login and no keys. The whole overlay is one URL.",
-			},
-		],
+		meta: [{ title: "HowlBox: Twitch chat overlay for OBS, no account" }],
 	}),
 });
 

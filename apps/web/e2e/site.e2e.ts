@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const basePathPart = (process.env.BASE_PATH ?? "/").replace(/^\/+|\/+$/g, "");
 const siteBasePath = basePathPart ? `/${basePathPart}` : "";
-const baseURL = `http://127.0.0.1:4173${siteBasePath}/`;
+const baseURL = `http://127.0.0.1:${process.env.E2E_PORT ?? "4173"}${siteBasePath}/`;
 const docsPath = `${siteBasePath}/docs`;
 
 test("landing page opens Docs from its main actions", async ({ page }) => {
@@ -340,7 +340,7 @@ test("builder switches its preview between demo and live chat", async ({
 	page,
 }) => {
 	await page.route("**/*", (route) =>
-		route.request().url().startsWith("http://127.0.0.1:4173/")
+		route.request().url().startsWith(baseURL)
 			? route.continue()
 			: route.abort(),
 	);
@@ -421,7 +421,7 @@ test("overlay renders its active theme and URL settings offline", async ({
 	page,
 }) => {
 	await page.route("**/*", (route) =>
-		route.request().url().startsWith("http://127.0.0.1:4173/")
+		route.request().url().startsWith(baseURL)
 			? route.continue()
 			: route.abort(),
 	);
@@ -461,3 +461,37 @@ test("legal link hover only highlights the hovered link", async ({ page }) => {
 	await expect.poll(() => color(discord)).not.toBe(discordColor);
 	await expect.poll(() => color(site)).toBe(siteColor);
 });
+
+for (const width of [320, 390]) {
+	for (const colorScheme of ["light", "dark"] as const) {
+		test(`mobile docs search and copy fade at ${width}px in ${colorScheme}`, async ({
+			page,
+			context,
+		}) => {
+			await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+			await page.setViewportSize({ width, height: 760 });
+			await page.emulateMedia({ colorScheme });
+			await page.goto("./docs/");
+			await page.getByRole("button", { name: "Open Search" }).click();
+			const dialog = page.getByRole("dialog");
+			await dialog.getByRole("textbox").fill("fade");
+			await dialog.getByText("fade", { exact: true }).first().click();
+			await expect(page).toHaveURL(/url-reference\/#fade$/);
+			await expect(page.locator("#fade")).toBeInViewport();
+			await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
+			expect(
+				await page.evaluate(() => document.documentElement.scrollWidth),
+			).toBeLessThanOrEqual(width);
+			const copy = page
+				.locator("figure")
+				.filter({ hasText: "&fade=5" })
+				.getByRole("button", { name: /copy/i });
+			await copy.focus();
+			await expect(copy).toBeFocused();
+			await page.keyboard.press("Enter");
+			await expect
+				.poll(() => page.evaluate(() => navigator.clipboard.readText()))
+				.toContain("channel=mrdemonwolf&fade=5");
+		});
+	}
+}

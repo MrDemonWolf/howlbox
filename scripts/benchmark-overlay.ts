@@ -5,6 +5,7 @@ import {
 	chromium,
 	type WebSocketRoute,
 } from "@playwright/test";
+import { mockChat, providerBody } from "./mock-chat";
 
 const benchEnv = (name: string) => process.env[name];
 const baseUrl = benchEnv("OVERLAY_BENCH_URL") ?? "http://127.0.0.1:4181";
@@ -35,6 +36,8 @@ const scenarios = [
 	},
 	{ name: "high-cap", rate: 20, seconds: 12, max: 200, scroll: false },
 	{ name: "ticker", rate: 5, seconds: 15, max: maxDefault, scroll: true },
+	{ name: "static-emotes", rate: 12, seconds: 15, max: 50, scroll: false },
+	{ name: "animated-emotes", rate: 12, seconds: 15, max: 50, scroll: false },
 ] as const;
 
 const chatters = [
@@ -60,31 +63,9 @@ function messageBody(index: number): string {
 	return `${messageBodies[index % messageBodies.length]} [${String(index).padStart(4, "0")}]`;
 }
 
-function providerBody(url: URL): unknown {
-	if (url.hostname === "7tv.io") {
-		return url.pathname.includes("/users/")
-			? { emote_set: { emotes: [] } }
-			: { emotes: [] };
-	}
-	if (url.hostname === "api.betterttv.net") {
-		return url.pathname.includes("/users/")
-			? { channelEmotes: [], sharedEmotes: [] }
-			: [];
-	}
-	if (url.hostname === "api.frankerfacez.com") {
-		return url.pathname.includes("/room/")
-			? { room: { twitch_id: 1, set: 0 }, sets: {} }
-			: { default_sets: [], sets: {} };
-	}
-	if (url.hostname === "api.ivr.fi") {
-		return url.pathname.endsWith("/user") ? [{ id: "1" }] : [];
-	}
-	return undefined;
-}
-
-function ircMessage(index: number): string {
+function ircMessage(index: number, media: boolean): string {
 	const chatter = chatters[Math.floor(index / 3) % chatters.length];
-	const body = messageBody(index);
+	const body = (media ? "BenchEmote " : "") + messageBody(index);
 	return (
 		`@id=bench-${index};display-name=${chatter.name};color=${chatter.color};badges= ` +
 		`:${chatter.login}!${chatter.login}@${chatter.login}.tmi.twitch.tv ` +
@@ -153,6 +134,12 @@ async function runOne(
 		deviceScaleFactor: 1,
 	});
 	const page = await context.newPage();
+	const media =
+		scenario.name === "static-emotes"
+			? "static"
+			: scenario.name === "animated-emotes"
+				? "animated"
+				: undefined;
 	let socketRoute: WebSocketRoute | undefined;
 	let resolveReady: (() => void) | undefined;
 	let rejectReady: ((error: Error) => void) | undefined;
@@ -161,48 +148,35 @@ async function runOne(
 		resolveReady = resolve;
 		rejectReady = reject;
 	});
-	await page.routeWebSocket("wss://**/*", (socket: WebSocketRoute) => {
-		const url = new URL(socket.url());
-		if (url.hostname !== "irc-ws.chat.twitch.tv") {
-			socket.close({ code: 1000, reason: "benchmark only mocks Twitch IRC" });
-			return;
-		}
+	await mockChat(page, (socket) => {
 		socketRoute = socket;
-		let nick = "justinfan000000";
-		socket.onMessage((data) => {
-			for (const line of String(data).split(/\r?\n/)) {
-				if (/\bNICK\s+\S+/i.test(line)) {
-					nick = line.match(/\bNICK\s+(\S+)/i)?.[1] ?? nick;
-				}
-				if (/^CAP\s+(?:\S+\s+)?LS(?:\s|$)/i.test(line)) {
-					socket.send(
-						":tmi.twitch.tv CAP * LS :twitch.tv/tags twitch.tv/commands\r\n",
-					);
-				} else if (/^CAP\s+(?:\S+\s+)?REQ\b/i.test(line)) {
-					const capabilities =
-						line.split(/\bREQ\s+:/i)[1] ?? "twitch.tv/tags twitch.tv/commands";
-					socket.send(`:tmi.twitch.tv CAP * ACK :${capabilities.trim()}\r\n`);
-				} else if (/^USER\s+/i.test(line)) {
-					socket.send(
-						`:tmi.twitch.tv 001 ${nick} :Welcome, benchmark client\r\n` +
-							`:tmi.twitch.tv 376 ${nick} :End of /MOTD command\r\n`,
-					);
-					resolveReady?.();
-				} else if (/^JOIN\s+#?\S+/i.test(line)) {
-					const channel = line.match(/^JOIN\s+#?(\S+)/i)?.[1] ?? "bench";
-					socket.send(
-						`:${nick}!${nick}@benchmark.tmi.twitch.tv JOIN #${channel}\r\n` +
-							`@room-id=1;slow=0;subs-only=0 :tmi.twitch.tv ROOMSTATE #${channel}\r\n`,
-					);
-				}
-			}
-		});
+		resolveReady?.();
 	});
 	await page.route("**/*", async (route) => {
 		const url = new URL(route.request().url());
 		if (url.origin === origin) {
 			await route.continue();
 			return;
+		}
+		if (
+			media &&
+			url.hostname === "api.betterttv.net" &&
+			url.pathname.endsWith("/global")
+		)
+			return route.fulfill({ json: [{ code: "BenchEmote", id: "bench" }] });
+		if (media && url.hostname === "cdn.betterttv.net") {
+			const animated = media === "animated";
+			if (!url.pathname.endsWith(animated ? ".webp" : ".png"))
+				return route.abort();
+			return route.fulfill({
+				contentType: animated ? "image/gif" : "image/png",
+				body: Buffer.from(
+					animated
+						? "R0lGODlhHAAcAPAAAAD//wAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACgAAACwAAAAAHAAcAAACGoSPqcvtD6OctNqLs968+w+G4kiW5omm6ooUACH5BAAKAAAALAAAAAAcABwAgAAAgAAAAAIahI+py+0Po5y02ouz3rz7D4biSJbmiabqihQAOw=="
+						: "iVBORw0KGgoAAAANSUhEUgAAABwAAAAcAQMAAABIw03XAAAAA1BMVEUA//8ZXC8lAAAADElEQVQI12NgGDwAAACMAAFT0mTUAAAAAElFTkSuQmCC",
+					"base64",
+				),
+			});
 		}
 		const body = providerBody(url);
 		if (body !== undefined) {
@@ -218,6 +192,7 @@ async function runOne(
 
 	const params = new URLSearchParams({
 		channel: "bench",
+		...(media ? { media } : {}),
 		max: String(scenario.max),
 		bg: "off",
 		theme: "wolf",
@@ -261,6 +236,17 @@ async function runOne(
 			await cdp.send("Profiler.setSamplingInterval", { interval: 1000 });
 			await cdp.send("Profiler.start");
 		}
+		await page.evaluate(() => {
+			let previous = performance.now();
+			const frames: number[] = [];
+			Reflect.set(window, "benchFrames", frames);
+			function frame(now: number) {
+				if (now > previous) frames.push(now - previous);
+				previous = now;
+				requestAnimationFrame(frame);
+			}
+			requestAnimationFrame(frame);
+		});
 		if (scenario.rate > 0 && socketRoute) {
 			const interval = 1000 / scenario.rate;
 			const timer = setInterval(() => {
@@ -271,7 +257,7 @@ async function runOne(
 					clearInterval(timer);
 					return;
 				}
-				socketRoute?.send(ircMessage(sent));
+				socketRoute?.send(ircMessage(sent, Boolean(media)));
 				sent++;
 			}, interval);
 			await delay(scenario.seconds * durationScale * 1000);
@@ -280,7 +266,18 @@ async function runOne(
 			await delay(scenario.seconds * durationScale * 1000);
 		}
 		const wallSeconds = (performance.now() - start) / 1000;
+		const frames: number[] = await page.evaluate(() =>
+			Reflect.get(window, "benchFrames"),
+		);
+		if (!frames.length) throw new Error("Missing frame samples");
 		await delay(750);
+		if (media)
+			await page
+				.locator("img.hb-emote")
+				.first()
+				.evaluate((img) => (img as HTMLImageElement).decode(), undefined, {
+					timeout: 3000,
+				});
 		const rows = page.locator(".hb-message");
 		const renderedRows = await rows.count();
 		const lastRow = renderedRows
@@ -340,6 +337,7 @@ async function runOne(
 			actualRatePerSecond: Number((sent / wallSeconds).toFixed(2)),
 			messagesSent: sent,
 			rowsRetained: renderedRows,
+			frameP95Ms: percentile(frames, 0.95),
 			lastRowContentVisibility: lastRow?.contentVisibility,
 			wallSeconds: Number(wallSeconds.toFixed(2)),
 			mainThreadTaskMs: Number(

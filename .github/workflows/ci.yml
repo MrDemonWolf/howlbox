@@ -3,8 +3,7 @@ name: CI
 # Pull requests run the same unit, browser, and build checks as Pages deploys.
 on:
   pull_request:
-  push:
-    branches: [main]
+  merge_group:
   workflow_dispatch:
 
 # Read-only: CI never writes to the repo, deploys, or mints an OIDC token.
@@ -17,6 +16,7 @@ concurrency:
 
 jobs:
   verify:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     steps:
       # persist-credentials: false leaves no git token in .git/config on
@@ -41,3 +41,17 @@ jobs:
         run: bun run ci
         env:
           BASE_PATH: /
+
+      - name: Measure the production overlay
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          E2E_PORT: 4181
+        run: |
+          python3 scripts/serve-e2e.py >"$RUNNER_TEMP/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --silent --show-error --retry 5 --retry-connrefused http://127.0.0.1:4181/overlay/ >/dev/null
+          bun run bench:overlay >"$RUNNER_TEMP/overlay.json"
+          jq -r '.results[] | [.scenario, .repetition, .rowsRetained, .frameP95Ms, .retainedJsHeapBytesAfterGc] | @tsv' "$RUNNER_TEMP/overlay.json" |
+            awk 'BEGIN {print "| Scenario | Run | Rows | Frame p95 (ms) | Heap (MiB) |\n|---|---:|---:|---:|---:|"}
+                 {printf "| %s | %s | %s | %.1f | %.2f |\n", $1, $2, $3, $4, $5 / 1048576}' >>"$GITHUB_STEP_SUMMARY"

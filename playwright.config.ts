@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const basePathPart = (process.env.BASE_PATH ?? "/").replace(/^\/+|\/+$/g, "");
 const basePath = basePathPart ? `/${basePathPart}/` : "/";
-const baseURL = `http://127.0.0.1:4173${basePath}`;
+const baseURL = `http://127.0.0.1:${process.env.E2E_PORT ?? "4173"}${basePath}`;
 
 export default defineConfig({
 	testDir: "./apps/web/e2e",
@@ -10,7 +10,7 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: Boolean(process.env.CI),
 	retries: 0,
-	workers: process.env.CI ? 1 : undefined,
+	workers: process.env.CI ? 1 : 2,
 	reporter: "list",
 	outputDir: "node_modules/.cache/playwright-results",
 	use: {
